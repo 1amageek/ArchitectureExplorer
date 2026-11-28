@@ -25,7 +25,7 @@ window.ArchitectureCanvasUI=class {
   async start(){if(this.context.saved||!this.selector)return;const id=window.history.state?.canvasSessionID||new URLSearchParams(location.hash.slice(1)).get('canvas');if(id&&this.session?.viewSessionID!==id)await this.openSession(id,false);await this.list();this.poll();}
   begin(target,push,retry){
     const serial=++this.serial,transition=this.context.enter?.(target,push,retry);
-    this.active=false;clearTimeout(this.cameraTimer);clearTimeout(this.filterTimer);
+    this.active=false;this.liveContributionSessionID=undefined;clearTimeout(this.cameraTimer);clearTimeout(this.filterTimer);
     if(this.closeButton)this.closeButton.hidden=true;
     return {serial,transition,paint:transition?.paint||Promise.resolve(),current:()=>serial===this.serial&&(!transition||transition.current())};
   }
@@ -113,6 +113,52 @@ window.ArchitectureCanvasUI=class {
       this.present(session,true);
     }catch(error){this.failed(load,error,retry);}
   }
+  async followProjectReport(){
+    const metadata=this.session?.document.metadata,report=metadata?.verificationReport,binding=metadata?.binding;
+    if(this.stopped||this.context.saved||!this.active||!metadata?.publicationID||!metadata.runID||
+       !metadata.providerID||!binding?.snapshotID||this.liveContributionSessionID!==this.session.viewSessionID||
+       report?.schemaVersion!==2||report.workflow?.returnTo!=='requirements'||
+       !report.workflow.reviews?.some(review=>review.stage==='requirements'&&review.intent?.some(entry=>entry.basis==='pending')))return;
+    const subject=report.mapBinding,inventory=report.inventory;
+    if(typeof subject?.entityID!=='string'||!Array.isArray(inventory)||!inventory.length||!Array.isArray(binding.entityIDs)||
+       subject.workspaceID!==binding.workspaceID||subject.snapshotID!==binding.snapshotID||
+       (subject.entityID?!binding.entityIDs.includes(subject.entityID):binding.entityIDs.length!==0))return;
+    const serial=this.serial,active=()=>!this.stopped&&this.active&&serial===this.serial;
+    const attempts=new Map(),publications=[];
+    let cursor;
+    do{
+      let page;
+      try{page=await this.context.rpc('extensions.view',{snapshotID:binding.snapshotID,...(cursor?{cursor}:{})});}
+      catch(error){if(!active())return;throw error;}
+      if(!active())return;
+      for(const attempt of page.attempts||[])attempts.set(attempt.runID,attempt);
+      for(const publication of page.publications||[]){
+        if(publication.providerID===metadata.providerID&&publication.applicability!=='unmatched'&&publication.binding.workspaceID===subject.workspaceID&&
+           publication.binding.entityIDs.length===binding.entityIDs.length&&
+           binding.entityIDs.every(id=>publication.binding.entityIDs.includes(id)))publications.push(publication);
+      }
+      cursor=page.nextCursor;
+    }while(cursor);
+    const previous=attempts.get(metadata.runID);
+    if(!previous?.slot||previous.completion!=='complete')return;
+    const ids=new Set(inventory);
+    for(const publication of publications){
+      const next=attempts.get(publication.runID);
+      if(next?.slot!==previous.slot||next.generation<=previous.generation||next.completion!=='complete')continue;
+      const candidates=publication.contributions.filter(contribution=>{
+        const result=contribution.data?.metadata?.verificationReport,target=result?.mapBinding;
+        return contribution.kind==='graph'&&result?.schemaVersion===2&&
+          target?.workspaceID===subject.workspaceID&&target?.entityID===subject.entityID&&
+          target?.snapshotID===publication.binding.snapshotID&&
+          Array.isArray(result.inventory)&&result.inventory.length===ids.size&&new Set(result.inventory).size===ids.size&&result.inventory.every(id=>ids.has(id))&&
+          result.workflow?.stages?.[0]?.status==='passed'&&['passed','failed'].includes(result.workflow.stages?.[1]?.status);
+      });
+      if(candidates.length!==1||!active())continue;
+      const [candidate]=candidates;
+      await this.contribution(candidate.data,publication,candidate.id,active);
+      return;
+    }
+  }
   async contribution(data,publication,id,active=()=>true,resolve){
     if(!active())return;
     const retry=()=>this.contribution(data,publication,id,()=>true,resolve).catch(this.context.problem),load=this.begin({title:data.title||'Verification model'},true,retry);
@@ -135,7 +181,7 @@ window.ArchitectureCanvasUI=class {
         const existing=await this.context.rpc('canvas.get',{viewSessionID});
         if(existing.document.sourceDigest!==digest||existing.document.sourceName!==name)continue;
         this.contributionSessions.set(key,viewSessionID);
-        if(active())this.present(existing,true);
+        if(active())this.presentContribution(existing);
         return;
       }
     }
@@ -145,8 +191,12 @@ window.ArchitectureCanvasUI=class {
     const steps=window.ArchitectureCanvasModel.traceOrder(result.document);
     if(steps.length)result=await this.mutate('canvas.select',{viewSessionID:result.viewSessionID,expectedRevision:result.revision,ids:[steps[0]]});
     this.contributionSessions.set(key,result.viewSessionID);
-    if(active())this.present(result,true);this.list().catch(this.context.problem);
+    if(active())this.presentContribution(result);this.list().catch(this.context.problem);
     }catch(error){this.failed(load,error,retry);}
+  }
+  presentContribution(session){
+    this.liveContributionSessionID=session.viewSessionID;
+    this.present(session,true);
   }
   async list(){const result=await this.context.rpc('canvas.list');this.sessions=result.sessions;const live=new Set(result.sessions.map(s=>s.viewSessionID));for(const [key,id] of this.contributionSessions)if(!live.has(id))this.contributionSessions.delete(key);const selected=this.session?.viewSessionID||'';this.selector.replaceChildren();const source=document.createElement('option');source.value='';source.textContent='Source workspace';this.selector.append(source);for(const session of result.sessions||[]){const option=document.createElement('option');option.value=session.viewSessionID;option.textContent=session.title+' · '+session.kind;this.selector.append(option);}this.selector.value=this.active?selected:'';}
   async openSession(id,push=false){
@@ -159,6 +209,7 @@ window.ArchitectureCanvasUI=class {
     const unchanged=this.active&&this.session&&key(this.session)===key(session);this.session=session;this.active=true;this.applying=true;
     this.selector.value=session.viewSessionID;this.closeButton.hidden=false;this.filter.value=session.state.filter?.text||'';this.kind.value=session.document.kind;this.layout.value=session.state.layout||'auto';
     try{if(unchanged&&this.context.update)this.context.update(session);else{this.inspectionKey=null;this.context.present(session,push);}}finally{this.applying=false;}
+    if(!unchanged)this.followProjectReport().catch(this.context.problem);
   }
   leaveLocal(){this.serial++;this.active=false;this.session=undefined;if(this.selector){this.selector.value='';this.closeButton.hidden=true;}clearTimeout(this.cameraTimer);}
   command(method,params={}){

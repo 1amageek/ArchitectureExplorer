@@ -1883,7 +1883,7 @@
         $('live').textContent='Live index';$('live').classList.remove('offline');
         terminal.write('info','Connected to the live index.');
       }
-      if(value.extensionChanged)external?.refresh().catch(problem);
+      if(value.extensionChanged){external?.refresh().catch(problem);canvas?.followProjectReport().catch(problem);}
       streamEpoch=value.streamEpoch;
       if(value.type==='analysisStatusChanged'){
         const p=value.progress||{};

@@ -382,3 +382,77 @@ test('published project report metadata reaches the shared Canvas verdict rather
  await ui.contribution({title:'Report',kind:'proofDependencies',nodes:[{id:'a',label:'A'}],edges:[],metadata:{verificationReport:assessment}},{publicationID:'p',providerID:'invar'},'invar:report');
  assert.deepEqual(captured.metadata.verificationReport,assessment);
 });
+
+function decisionFollowFixture(ui,entityID='task'){
+ const mapBinding={workspaceID:'workspace',snapshotID:'pending-snapshot',entityID};
+ const binding={...mapBinding,entityIDs:entityID?[entityID]:[]};
+ const origin={publicationID:'pending-publication',providerID:'checker',runID:'pending-run',binding};
+ const pendingReport={schemaVersion:2,inventory:['SYNC01'],mapBinding,workflow:{returnTo:'requirements',reviews:[{stage:'requirements',intent:[{basis:'pending'}]}]}};
+ const pending=session(1);
+ pending.document.metadata={...origin,contributionID:'pending-graph',verificationReport:pendingReport};
+ ui.liveContributionSessionID=pending.viewSessionID;
+ ui.session=pending;ui.active=true;
+ const resultBinding={...binding,snapshotID:'resolved-snapshot'};
+ const resultReport={...pendingReport,mapBinding:{...mapBinding,snapshotID:'resolved-snapshot'},workflow:{stages:[{status:'passed'},{status:'passed'}]}};
+ const graph={kind:'graph',id:'result-graph',binding:resultBinding,data:{metadata:{verificationReport:resultReport}}};
+ const result={...origin,publicationID:'result-publication',runID:'result-run',binding:resultBinding,applicability:'stale',contributions:[graph]};
+ const prior={runID:origin.runID,slot:'project',generation:3,completion:'complete'};
+ const later={runID:result.runID,slot:'project',generation:4,completion:'complete'};
+ return {prior,later,result,graph};
+}
+
+test('a published pending Canvas follows only the newer checked report in its exact slot across snapshots',async()=>{
+ const {ui}=setup();
+ const {prior,later,result,graph}=decisionFollowFixture(ui);
+ const attempts=[prior,later];
+ let publication={...result,runID:'other-scope'};
+ attempts.push({...later,runID:publication.runID,slot:'unrelated'});
+ ui.context.rpc=async (method,params)=>{
+   assert.equal(method,'extensions.view');
+   assert.equal(params.snapshotID,'pending-snapshot');
+   return params.cursor?{attempts}:{publications:[publication],nextCursor:'second-page'};
+ };
+ const opened=[];
+ ui.contribution=async (data,source,id)=>{ui.begin({id},true);opened.push([data,source,id]);};
+ await ui.followProjectReport();
+ publication={...result,contributions:[{...graph,data:{metadata:{verificationReport:{
+   ...graph.data.metadata.verificationReport,inventory:['OTHER01']
+ }}}}]};
+ await ui.followProjectReport();
+ publication={...result,contributions:[{...graph,data:{metadata:{verificationReport:{
+   ...graph.data.metadata.verificationReport,workflow:{stages:[{status:'incomplete'},{status:'blocked'}]}
+ }}}}]};
+ await ui.followProjectReport();
+ assert.equal(opened.length,0);
+ publication=result;
+ await ui.followProjectReport();
+ await ui.followProjectReport();
+ assert.deepEqual(opened,[[graph.data,result,graph.id]]);
+});
+
+test('an imported pending report and a superseded pending read cannot switch the Canvas',async()=>{
+ const {ui}=setup();
+ const {prior,later,result}=decisionFollowFixture(ui);
+ const liveOrigin=ui.liveContributionSessionID;
+ ui.liveContributionSessionID=undefined;
+ ui.context.rpc=()=>assert.fail('Imported reports never query for successors');
+ await ui.followProjectReport();
+ ui.liveContributionSessionID=liveOrigin;
+ let reply;
+ ui.context.rpc=()=>new Promise(resolve=>{reply=resolve;});
+ ui.contribution=()=>assert.fail('Leaving the pending report cancels automatic navigation');
+ const read=ui.followProjectReport();
+ ui.leaveLocal();
+ reply({attempts:[prior,later],publications:[result]});
+ await read;
+});
+
+test('workspace-scoped publications follow the same slot without guessing an entity ID',async()=>{
+ const {ui}=setup();
+ const {prior,later,result,graph}=decisionFollowFixture(ui,'');
+ ui.context.rpc=async()=>({attempts:[prior,later],publications:[result]});
+ let opened;
+ ui.contribution=async(data,publication,id)=>{opened={data,publication,id};};
+ await ui.followProjectReport();
+ assert.deepEqual(opened,{data:graph.data,publication:result,id:graph.id});
+});
