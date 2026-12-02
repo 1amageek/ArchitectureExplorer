@@ -31,6 +31,7 @@ struct StructurizrContext {
 
   private struct Relation {
     let source: String, target: String, label: String, technology: String
+    let citations: [JSONValue]
     let declaration: JSONValue
     let anchor: SourceAnchor
   }
@@ -62,7 +63,7 @@ struct StructurizrContext {
     return result
   }
 
-  init(workspaceID: String, input: SourceInput, catalogs: [SourceInput], contextDigest: String, indexed: [String: Entity], inputs: [String: String], failedSources: Set<String>) throws {
+  init(workspaceID: String, input: SourceInput, catalogs: [SourceInput], contextDigest: String, indexed: [String: Entity], sourceFacts: Dictionary<String, Fact>.Values, inputs: [String: String], failedSources: Set<String>) throws {
     guard input.bytes.count <= 512 * 1024, String(data: input.bytes, encoding: .utf8) != nil else {
       throw ArchitectureError("C4_DSL_INVALID", "\(input.path) must be UTF-8 within 512 KiB.")
     }
@@ -151,7 +152,7 @@ struct StructurizrContext {
           throw invalid("Relationship needs two declared endpoints and a description.")
         }
         relations.append(Relation(source: first, target: w[2], label: w[3],
-          technology: w.count == 5 ? w[4] : "", declaration: declaration, anchor: anchor))
+          technology: w.count == 5 ? w[4] : "", citations: sources, declaration: declaration, anchor: anchor))
       case .model where opens && first == "group" && w.count == 2:
         let name = w[1]
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty, domains.insert(name).inserted else {
@@ -222,6 +223,26 @@ struct StructurizrContext {
         if requested.contains(key) { bindings[key, default: []].append(entity.id) }
       }
     }
+    let structure = MapImplementationStructure(indexed: indexed, facts: sourceFacts,
+      entries: Set(bindings.values.filter { $0.count == 1 }.compactMap(\.first)))
+    let children = Dictionary(grouping: elements.keys.filter { elements[$0]?.owner != nil }) { elements[$0]!.owner! }
+    let outgoing = Dictionary(grouping: relations, by: \.source)
+    func modelReference(_ alias: String) -> JSONValue {
+      .object(["id": .string(identity(alias)), "name": .string(elements[alias]!.name), "model": .bool(true)])
+    }
+    var citedFiles: [String: [Entity]] = [:]
+    for node in indexed.values where node.kind == "file" {
+      if let anchor = node.anchor { citedFiles[anchor.path, default: []].append(node) }
+    }
+    func citation(_ source: JSONValue) -> JSONValue {
+      var fields = source.object
+      if let path = source["path"].string, let digest = source["digest"].string,
+        let files = citedFiles[path], files.count == 1, files[0].anchor?.digest == digest,
+        inputs[path] == digest, !failedSources.contains(path) {
+        fields["entityID"] = .string(files[0].id)
+      }
+      return .object(fields)
+    }
     for (alias, el) in elements {
       let tags = Set(el.tags.lowercased().split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
       let runtime = MapRuntimeType.allCases.first { tags.contains($0.rawValue) }
@@ -232,7 +253,14 @@ struct StructurizrContext {
       attrs["context.declaration"] = el.declaration
       attrs["context.areas"] = .array([.object(["id": .string(identity("domain:" + el.domain)), "name": .string(el.domain)])])
       if let entry = el.entry, let ids = bindings[entry], ids.count == 1 { attrs["context.entryID"] = .string(ids[0]) }
-      if !el.sources.isEmpty { attrs["context.citedSources"] = .array(el.sources) }
+      let entryID = attrs["context.entryID"]?.string
+      var detail = structure.detail(entryID: entryID)
+      if el.kind == "container", el.entry == nil, tags.contains("external") { detail["external"] = .bool(true) }
+      if el.kind == "softwareSystem" { detail["owned"] = .array((children[alias] ?? []).sorted().map(modelReference)) }
+      let peers = Set((outgoing[alias] ?? []).map(\.target)).sorted().map(modelReference)
+      detail["dependencies"] = .array((detail["dependencies"]?.array ?? []) + peers)
+      attrs["context.structure"] = .object(detail)
+      if !el.sources.isEmpty { attrs["context.citedSources"] = .array(el.sources.map(citation)) }
       if let owner = el.owner {
         attrs["context.owner"] = .string(identity(owner))
         if let group = el.containerGroup {
@@ -259,7 +287,12 @@ struct StructurizrContext {
       let from = fromOwner ?? r.source, to = toOwner ?? r.target
       let e = support(r.anchor)
       evidence.append(e)
-      declarations[e.id] = r.declaration
+      var cited = r.declaration.object
+      cited["id"] = .string(e.id)
+      cited["source"] = .string(identity(r.source))
+      cited["target"] = .string(identity(r.target))
+      cited["citations"] = .array(r.citations.map(citation))
+      declarations[e.id] = .object(cited)
       if from != to && fromOwner == nil && toOwner == nil {
         links[Link(scope: "workspace", from: from, to: to, label: r.label, technology: r.technology), default: []].insert(e.id)
       }

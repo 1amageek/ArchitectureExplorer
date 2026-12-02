@@ -299,7 +299,7 @@ public actor WorkspaceIndexer {
     if captured.inputs["@mapCaptureFailure"] == nil, let dsl = captured.catalogs.first(where: { $0.path == WorkspacePaths.architectureModelFilename }) {
       do {
         let map = try StructurizrContext(workspaceID: paths.workspaceID, input: dsl, catalogs: captured.catalogs, contextDigest: contextDigest,
-          indexed: nodeMap, inputs: captured.inputs, failedSources: Set(failures.keys))
+          indexed: nodeMap, sourceFacts: factMap.values, inputs: captured.inputs, failedSources: Set(failures.keys))
         architecture = map
         for node in map.nodes { nodeMap[node.id] = node }
         for fact in map.facts { factMap[fact.id] = fact }

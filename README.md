@@ -4,7 +4,7 @@ Architecture Explorer is a local, read-only workspace browser for Swift, Rust, a
 
 ## Quick start
 
-Use Swift 6.4.1, Python 3, and macOS 27 or later on Apple Silicon. From an Explorer checkout at tag `0.1.6`, build the paired CLI and browser helper, then point them at the repository you want to explore.
+Use Swift 6.4.1, Python 3, and macOS 27 or later on Apple Silicon. From an Explorer checkout at tag `0.1.7`, build the paired CLI and browser helper, then point them at the repository you want to explore.
 
 ```sh
 python3 Tools/package.py
@@ -37,7 +37,7 @@ flowchart TD
 | **C3 · Components** | Design groups and implementation types in the scope resolved from the selected container's entry point. |
 | **C4 · Code** | Indexed files, declarations, and relationships. Files can contain their declarations, and supported functions can open a control-flow graph. |
 
-A container's typed source link must resolve to a unique file or declaration in the same snapshot. Add `typescript` to `languages` in `architecture.json` to index `.ts` and `.tsx` files. Explorer keeps a container with a missing or stale link inspectable on the Map. Select an object, declaration, or edge to see its source or model declaration and its recorded evidence in the Inspector. [Map navigation and source bindings](Documentation/C4-CONTEXT-SPEC.md#from-a-container-to-its-implementation)
+A container's typed source link must resolve to a unique file or declaration in the same snapshot. Add `typescript` to `languages` in `architecture.json` to index `.ts` and `.tsx` files. Explorer keeps a container with a missing or stale link inspectable on the Map. Select a Map object to inspect its owned declarations and outgoing dependencies. Follow a listed declaration to its code in the same snapshot. Selecting a relationship shows its directed endpoints and cited source locations. A missing runtime entry remains visible as unresolved. [Map navigation and source bindings](Documentation/C4-CONTEXT-SPEC.md#from-a-container-to-its-implementation)
 
 | To do this | Use |
 |---|---|

@@ -265,3 +265,9 @@ A root `SEQUENCES.dsl` extends the root `ARCHITECTURE.dsl` using Structurizr's l
 Each view can declare an `invar.requirements` property with space-separated requirement IDs. Preceding `// Source: path:line sha256=<digest>` comments cite one or more requirements, source statements, or tests for a step. Capture only bounded regular workspace files for these references. A citation whose digest or line cannot be confirmed remains unresolved or stale with no substitute excerpt.
 
 The Indexer resolves the input against the architecture and evidence of the same capture, and persists the result with the immutable snapshot. The service serves snapshot-bound lists and Canvas documents; invalid replacement removes the live sequences while historical snapshots retain their own definitions. Diagram steps are declared interactions. Evidence excerpts and architecture links support review, and carry no execution or verification verdict.
+
+## Architecture trace inventory
+
+The Inspector and the lease-bound architecture subject collection use the same source-owned projection. A system owns its declared containers. A runtime owns the direct declarations contained by its unique typed entry; imports and outbound references are dependencies. The index preserves source IDs, directed endpoints, source citations and input anchors. Selection exposes these distinctions immediately and opens the selected source in the original snapshot. A source-free system, a resource boundary and an unresolved runtime retain their own states.
+
+Use the explicit `external` container tag with a cited boundary for a remotely owned service that has no local entry. A supplied typed entry that fails to resolve remains unresolved.

@@ -21,3 +21,5 @@ The live source toolbar opens the workspace root specification directly from the
 | SEQ01 | Sequence access | Workspace and Map-node menus open the pinned sequence catalogue. Node entry limits results to that subject or its participants. |
 | SEQ02 | Sequence presentation | Opening a scenario paints its loading state first. The Canvas shows participants and ordered messages. The Inspector shows the original DSL statement and the evidence from the same snapshot. |
 | SEQ03 | Navigation and failure | Back restores the list and its source view. Missing and invalid declarations have distinct states. A failed sequence does not replace the C4 Map. |
+
+| NAV06 | Internal structure on selection | Selecting a Map object exposes its owned children, outgoing dependencies and pinned source entry or boundary evidence. Selecting a relationship exposes the ordered endpoints and the declaration's implementation citations. An unresolved entry and a resolved leaf have distinct presentations. |

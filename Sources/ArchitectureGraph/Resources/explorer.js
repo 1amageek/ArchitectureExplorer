@@ -1549,6 +1549,29 @@
       if(edge.source===node.id)outgoing.push(edge);
       else if(edge.target===node.id)incoming.push(edge);
     }
+    const structure=attrs['context.structure'];
+    if(structure){
+      const openRef=ref=>{
+        if(ref.model&&nodes.has(ref.id)){inspect(nodes.get(ref.id));return;}
+        go({method:ref.model?'graph.node':'graph.children',focus:ref.id,level:ref.model?'context':'file',depth:2,snapshotID:view.snapshotID});
+      };
+      box.append(text('h3','Internal structure'));
+      if(structure.entry){
+        box.append(saved?text('p',structure.entry.path):button(structure.entry.path,()=>openRef(structure.entry)));
+      }
+      for(const [heading,refs] of [['Owned elements',structure.owned],['Outgoing dependencies',structure.dependencies]]){
+        if(!refs?.length)continue;
+        const list=contentList(heading,'inspector-list');
+        for(const ref of refs)appendListRow(list,saved?text('span',ref.name):button(ref.name,()=>openRef(ref),'map-peer'));
+        box.append(text('h4',heading),list);
+      }
+      if(!structure.owned?.length){
+        const state=structure.entry?'No direct declarations recorded for this entry.':
+          node.kind==='application'&&!structure.external?'Implementation entry unresolved in this snapshot.':
+          node.kind==='softwareSystem'?'No owned containers declared.':'Boundary object · see its source references.';
+        box.append(text('p',state));
+      }
+    }
     box.append(text('h3','Connections'));
     if(!outgoing.length&&!incoming.length)box.append(text('p','No connections in this view.'));
     for(const [direction,edges] of [['outgoing',outgoing],['incoming',incoming]]){
@@ -1593,17 +1616,17 @@
     }
     if(attrs['context.owner']){
       if(!saved&&attrs['context.entryID'])box.append(button('Open components',()=>expand(node)));
-      else if(!attrs['context.entryID'])box.append(text('p','No implementation link resolved in this snapshot.'));
+      else if(!structure&&!attrs['context.entryID'])box.append(text('p','No implementation link resolved in this snapshot.'));
     }
     const children=view.nodes.filter(child=>child.attributes?.['context.owner']===node.id);
-    if(children.length){
+    if(children.length&&!structure){
       const containers=contentList('Containers','inspector-list');
       for(const child of children)appendListRow(containers,button(child.name,()=>inspect(child),'map-peer'));
       box.append(text('h3','Containers'),containers);
     }
     if(attrs['context.citedSources']?.length){
       box.append(text('h3','Implementation references'));
-      for(const source of attrs['context.citedSources'])box.append(text('p',source.path+(source.line?':'+source.line:''),'reference-location'));
+      for(const source of attrs['context.citedSources'])appendMapCitation(box,source);
     }
     if(node.anchor){
       const declaration=attrs['context.declaration'];
@@ -1611,6 +1634,12 @@
       if(declaration)appendModelDeclaration(box,declaration);
       else box.append(text('p',node.anchor.path,'reference-location'));
     }
+  }
+  function appendMapCitation(box,source){
+    const label=source.path+(source.line?':'+source.line:'');
+    if(!saved&&source.entityID){
+      box.append(button(label,()=>go({method:'graph.children',level:'file',depth:2,focus:source.entityID,snapshotID:view.snapshotID})));
+    }else box.append(text('p',label,'reference-location'));
   }
   function appendModelDeclaration(box,declaration){
     box.append(text('p',declaration.path+':'+declaration.line,'reference-location'),codeBlock(declaration.text,'plaintext'));
@@ -1659,6 +1688,21 @@
     const actions=document.createElement('div');actions.className='action-row';
     for(const [label,,action] of sourceCommands(node))actions.append(button(label==='Expand'&&view.extensions?.['implementation.scope']?'Open code':label,action));
     box.append(actions);
+    if(!saved){
+      const section=text('section','');
+      section.append(text('h3','Internal structure'),text('p','Loading direct children…'));box.append(section);
+      const snapshotID=view.snapshotID;
+      rpc('graph.children',{focus:node.id,snapshotID,kinds:['contains'],limit:100}).then(page=>{
+        if(serial!==inspection||selected?.id!==node.id||view.snapshotID!==snapshotID)return;
+        section.replaceChildren(text('h3','Internal structure'));
+        const children=page.nodes.filter(item=>item.id!==node.id);
+        if(!children.length)section.append(text('p',page.truncated?'Child listing incomplete.':'No direct children recorded.'));
+        for(const child of children)section.append(button(child.name,()=>go({method:'graph.children',level:'file',depth:2,focus:child.id,snapshotID})));
+        if(children.length&&page.truncated)section.append(text('p','More children are available in the expanded view.'));
+      }).catch(error=>{
+        if(serial===inspection&&selected?.id===node.id)section.replaceChildren(text('h3','Internal structure'),text('p',error.message));
+      });
+    }
     const file=node.kind==='file';
     const members=file?new Set([node.id,...cy.getElementById(node.id).descendants().map(n=>n.id())]):null;
     const references=view.edges.filter(e=>e.kind==='candidateTypeReference'&&
@@ -1733,7 +1777,13 @@
     const declarations=edge.attributes['context.declarations'];
     if(declarations?.length){
       box.append(text('h3','Model declarations'));
-      for(const declaration of declarations)appendModelDeclaration(box,declaration);
+      for(const declaration of declarations){
+        appendModelDeclaration(box,declaration);
+        const refs=declaration.citations||[];
+        box.append(text('h4','Supporting sources'));
+        if(!refs.length)box.append(text('p','No implementation citation recorded.'));
+        for(const ref of refs)appendMapCitation(box,ref);
+      }
       return;
     }
     box.append(text('h3','CATALOG RECORDS'));
@@ -1786,6 +1836,13 @@
     for(const entry of document.querySelectorAll('[data-entity-id]')){const active=entry.dataset.entityId===node.id;entry.classList.toggle('active',active);entry.setAttribute('aria-pressed',String(active));}
     inspection++;selected=node;if(cy){cy.elements().unselect();cy.nodes().removeClass('reference-endpoint');cy.getElementById(node.id).select();}
     const box=$('inspector');box.replaceChildren(text('h2',node.name),...inspectorBadges(node));
+    const documentModel=canvas?.session.document;
+    if(documentModel){
+      const owned=documentModel.nodes.filter(item=>item.parentID===node.id);
+      box.append(text('h3','Internal structure'));
+      if(!owned.length)box.append(text('p','No child elements recorded in this diagram.'));
+      for(const child of owned)box.append(button(child.label,()=>inspectCanvas({id:child.id,name:child.label,canvas:child})));
+    }
     const sequence=view.canvas?.sequence;
     if(sequence&&node.canvas.participant){
       const participant=node.canvas.participant;

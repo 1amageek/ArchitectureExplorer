@@ -34,6 +34,7 @@ enum SnapshotRecords {
       return SnapshotPage(workspaceID: snapshot.workspaceID, snapshotID: snapshot.id, collection: collection, records: records, total: values.count, nextCursor: next)
     }
     switch collection {
+    case "architectureSubjects": return try encode(ArchitectureSubjects.records(snapshot))
     case "entities": return try encode(snapshot.entities)
     case "facts": return try encode(snapshot.facts)
     case "evidence": return try encode(snapshot.evidence)
