@@ -55,10 +55,19 @@ struct SnapshotAccessTests {
     let (paths, snapshot) = try fixture(root, bytes: Data("original".utf8))
     let access = SnapshotAccess()
     var ids: [String] = []
-    for _ in 0..<4 { ids.append(try await access.acquire(snapshot: snapshot, paths: paths, maximumBytes: 10000, ttl: 1).id) }
-    await #expect(throws: ArchitectureError.self) { try await access.acquire(snapshot: snapshot, paths: paths, maximumBytes: 10000, ttl: 1) }
+    for _ in 0..<4 {
+      ids.append(try await access.acquire(snapshot: snapshot, paths: paths, maximumBytes: 10000, ttl: 300).id)
+    }
+    await #expect(throws: ArchitectureError.self) {
+      try await access.acquire(snapshot: snapshot, paths: paths, maximumBytes: 10000, ttl: 300)
+    }
+    for id in ids { #expect(await access.release(id)) }
+
+    let expiringLease = try await access.acquire(snapshot: snapshot, paths: paths, maximumBytes: 10000, ttl: 1)
     try await Task.sleep(for: .milliseconds(1100))
-    await #expect(throws: ArchitectureError.self) { try await access.read(leaseID: ids[0], path: "Source.swift", offset: 0, count: 1) }
+    await #expect(throws: ArchitectureError.self) {
+      try await access.read(leaseID: expiringLease.id, path: "Source.swift", offset: 0, count: 1)
+    }
     let lease = try await access.acquire(snapshot: snapshot, paths: paths, maximumBytes: 10000, ttl: 30)
     await access.shutdown()
     await #expect(throws: ArchitectureError.self) { try await access.snapshot(for: lease.id) }
