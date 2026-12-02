@@ -219,37 +219,37 @@ The Map selects an icon from the pinned entity kind and its recorded
 tag in Structurizr or a Backstage component or resource `spec.type`. Use a single
 recognized role tag in the final container declaration argument. The Navigator
 and Inspector show the readable role next to the entity name. Each role uses a
-front-facing pictogram above the projected floor port. The pictogram identifies
-the role by shape at the overview scale. Theme colors support contrast. The
-Map owns placement, scale, interaction, and evidence. Repeated elements share
-one rendered symbol per role and theme.
+three-dimensional object centered on its floor port. The shared orthographic
+camera projects its geometry into SVG. Recognizable volumes and markings on
+their surfaces identify the role. Shading distinguishes top and side faces
+in both themes. Repeated elements share one rendered symbol per role and theme.
 
 | Component | Input | Silhouette |
 |---|---|---|
-| Person | Person | Head and shoulders |
-| Software system | Software system | Three linked squares |
-| Application | Application without a recognized subtype | Window with four app tiles |
-| Web application | Component / website | Browser window with a globe |
-| Mobile application | Component / mobile-app | Phone with a home indicator |
+| Person | Person | Figure with a round head and torso |
+| Software system | Software system | Three linked blocks on a base |
+| Application | Application without a recognized subtype | Enclosure with four raised app tiles |
+| Web application | Component / website | Monitor with a browser toolbar |
+| Mobile application | Component / mobile-app | Portrait handset |
 | Service | Component / service | Stacked server chassis |
-| API | Component / api | Plug and connector pins |
-| Function | Component / function | Function symbol with braces |
-| Job | Component / job | Checklist on a clipboard |
-| Worker | Component / worker | Gear with a central opening |
-| Gateway | Component / api-gateway | Arrow through a gateway |
-| Scheduler | Component / scheduler | Clock face and hands |
-| Identity provider | Component / identity-provider | Identity card with a portrait |
-| Inference service | Component / model-service | Connected neural network nodes |
+| API | Component / api | Connector housing with exposed sockets |
+| Function | Component / function | Chip with a function symbol on its face |
+| Job | Component / job | Standing clipboard with a checklist |
+| Worker | Component / worker | Motor with a gear symbol on its end |
+| Gateway | Component / api-gateway | Raised gate with two support posts |
+| Scheduler | Component / scheduler | Clock face on a pedestal |
+| Identity provider | Component / identity-provider | Standing identity card with a portrait |
+| Inference service | Component / model-service | Connected spheres on multiple levels |
 | Database | Resource / database | Stacked database cylinder |
-| Cache | Resource / cache | Chip with a lightning bolt |
-| Message queue | Resource / queue | Three FIFO slots on a track |
-| Object storage | Resource / object-storage | Bucket with a handle |
-| Event stream | Resource / event-stream | Two streams with event markers |
-| Secret store | Resource / secret-store | Padlock with a keyhole |
-| Search index | Resource / search-index | Index card with a magnifying glass |
-| Data artifact | Explicit data artifact in a diagram | Page with a folded corner |
+| Cache | Resource / cache | Low chip with external pins |
+| Message queue | Resource / queue | Upright slots on a channel |
+| Object storage | Resource / object-storage | Open bucket with a curved handle |
+| Event stream | Resource / event-stream | Parallel channels carrying colored events |
+| Secret store | Resource / secret-store | Vault with a raised padlock |
+| Search index | Resource / search-index | Indexed sheets with a raised magnifying lens |
+| Data artifact | Explicit data artifact in a diagram | Offset sheets with markings |
 | Data store | Data store without a recognized subtype | Archive box with a drawer |
-| Unknown | Unrecognized entity kind | Question mark in a circle |
+| Unknown | Unrecognized entity kind | Neutral block with a question mark |
 
 The component and resource rows require existing, resolved system ownership.
 Components retain the application kind and resources retain the data store kind.

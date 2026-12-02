@@ -40,7 +40,7 @@ globalThis.C4Map = class {
     const visibleAreas=plan.visibleAreas(visible);
     const roles=new Map(plan.objects.filter(item=>visible.has(item.id))
       .map(item=>[item.id,C4Objects.resolve(item.node)]));
-    const buildGlyphs=()=>C4Objects.renderSymbols(glyphs,roles.values(),this.theme.matches);
+    const buildGlyphs=()=>C4Objects.renderSymbols(glyphs,roles.values(),camera,this.theme.matches);
     buildGlyphs();this.theme.addEventListener('change',buildGlyphs,{signal});
     this.grid=svg('rect',{fill:'url(#c4-grid)','pointer-events':'none'});
     const areas=svg('g'),routes=svg('g'),objects=svg('g'),captions=svg('g');
