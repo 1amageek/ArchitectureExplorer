@@ -1019,13 +1019,13 @@ test('Map object inspection follows the source and destination of a declared int
   const page=await render(nodes,[edge]);t.after(()=>page.cy.destroy());
   page.cy.getElementById('launcher').emit('tap');
   const inspector=page.elements.get('inspector');
-  const row=()=>inspector.children.find(e=>e.tagName==='ul'&&e['aria-label']==='Connections').children[0];
+  const row=label=>inspector.children.find(e=>e.tagName==='ul'&&e['aria-label']===label).children[0];
   assert.ok(inspector.children.find(e=>e.tagName==='dl').children.some(e=>e.textContent==='Payments'));
-  assert.deepEqual(row().children.map(e=>e.textContent),['To','endpoint','Creates a session · HTTPS']);
-  row().children[1].fire('click');
+  assert.deepEqual(row('Outgoing from launcher').children.map(e=>e.textContent),['endpoint','Creates a session · HTTPS']);
+  row('Outgoing from launcher').children[0].fire('click');
   assert.ok(inspector.children.some(e=>e.textContent==='endpoint purpose'));
-  assert.deepEqual(row().children.map(e=>e.textContent),['From','launcher','Creates a session · HTTPS']);
-  row().children[2].fire('click');
+  assert.deepEqual(row('Incoming to endpoint').children.map(e=>e.textContent),['launcher','Creates a session · HTTPS']);
+  row('Incoming to endpoint').children[1].fire('click');
   assert.ok(inspector.children.some(e=>e.textContent==='launcher → endpoint'));
 });
 

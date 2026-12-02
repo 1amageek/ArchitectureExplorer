@@ -577,19 +577,22 @@ main:has(.verification-review[data-presentation="pending"]) .bottom-bar > :not(#
 .c4-label.area-label { font-size: 13px; }
 .c4-label.selected { text-decoration: underline; }
 .c4-muted { opacity: .25; }
-.c4-route.selected { opacity: 1; }
+.c4-route.c4-faded:not(.c4-hover), .edge-label.c4-faded:not(.c4-hover) { opacity: .17; }
+.c4-direct > .c4-line { opacity: 1; stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.c4-incoming > .c4-line { stroke-dasharray: 6 4; }
+.c4-route:is(.selected,.c4-hover) > .c4-line { opacity: 1; }
 .c4-pulse { fill: var(--graph-edge-dependency); stroke: var(--surface); stroke-width: 1; }
 
 .c4-map .c4-hover > .c4-area {
   fill: color-mix(in srgb, var(--graph-edge-dependency) 20%, transparent);
 }
-.c4-map :is(.c4-hover,.c4-selected,.c4-hover-endpoint,.c4-selected-endpoint) > .c4-boundary,
+.c4-map :is(.c4-hover,.c4-selected,.c4-hover-endpoint,.c4-selected-endpoint,.c4-connected) > .c4-boundary,
 .c4-map :is(.selected,.c4-hover) > .c4-line {
   stroke: var(--graph-edge-dependency);
   stroke-width: var(--c4-highlight-width, 2px);
   vector-effect: non-scaling-stroke;
 }
-.c4-map :is(.selected,.c4-hover,.c4-hover-endpoint,.c4-selected-endpoint) > .c4-footprint {
+.c4-map :is(.selected,.c4-hover,.c4-hover-endpoint,.c4-selected-endpoint,.c4-connected) > .c4-footprint {
   fill: color-mix(in srgb, var(--graph-edge-dependency) 14%, transparent);
   stroke: var(--graph-edge-dependency);
   stroke-width: var(--c4-highlight-width, 2px);
@@ -605,9 +608,16 @@ main:has(.verification-review[data-presentation="pending"]) .bottom-bar > :not(#
 }
 
 .inspector-list { display: grid; gap: 4px; }
-.inspector-list button, .inspector .map-connection button { min-height: 26px; padding: 4px 8px; line-height: 1.35; }
-.inspector .map-connection { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: baseline; gap: 3px 6px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 11px; }
-.inspector .map-operation { grid-column: 2; color: var(--secondary); }
+.inspector-list button, .inspector .map-connection button, .map-endpoints button {
+  min-height: 26px; padding: 4px 8px; line-height: 1.35; text-align: start; white-space: normal; overflow-wrap: anywhere;
+}
+.inspector .map-direction { display: flex; align-items: baseline; gap: 6px; margin: 8px 0 3px; font-size: 11px; overflow-wrap: anywhere; }
+.map-direction::before { content: ''; flex: 0 0 16px; border-top: 2px solid var(--graph-edge-dependency); }
+.map-direction[data-flow=incoming]::before { border-top-style: dashed; }
+.inspector .map-connection { display: grid; gap: 3px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 11px; }
+.inspector .map-operation { color: var(--secondary); }
+.inspector .map-endpoints { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: baseline; gap: 4px 8px; }
+.map-endpoints dt, .map-endpoints dd { margin: 0; }
 
 .inspector .map-report-row { display:grid; position:relative; gap:3px; padding:8px 23px 8px 10px; }
 .map-report-row::after { content:'›'; position:absolute; right:9px; top:50%; transform:translateY(-50%); color:var(--secondary); }

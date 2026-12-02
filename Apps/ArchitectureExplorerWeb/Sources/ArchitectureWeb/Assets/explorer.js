@@ -1543,6 +1543,29 @@
   }
   function inspectMapObject(box,node){
     const attrs=node.attributes||{}, nodes=new Map(view.nodes.map(n=>[n.id,n]));
+    const outgoing=[],incoming=[];
+    for(const edge of view.edges){
+      if(edge.source===node.id)outgoing.push(edge);
+      else if(edge.target===node.id)incoming.push(edge);
+    }
+    box.append(text('h3','Connections'));
+    if(!outgoing.length&&!incoming.length)box.append(text('p','No connections in this view.'));
+    for(const [direction,edges] of [['outgoing',outgoing],['incoming',incoming]]){
+      if(!edges.length)continue;
+      const heading=direction==='outgoing'?'Outgoing from '+node.name:'Incoming to '+node.name;
+      const label=text('h4',heading,'map-direction');label.dataset.flow=direction;
+      const connections=contentList(heading);
+      for(const edge of edges){
+        const peer=nodes.get(direction==='outgoing'?edge.target:edge.source);
+        const row=text('li','','map-connection');
+        if(peer)row.append(button(peer.name,()=>inspect(peer),'map-peer'));
+        else row.append(text('span','Endpoint outside this view'));
+        const operation=[relationName(edge),edge.attributes?.['context.technology']].filter(Boolean).join(' · ');
+        row.append(button(operation,()=>inspectSourceEdge(edge),'map-operation'));
+        connections.append(row);
+      }
+      box.append(label,connections);
+    }
     if(attrs['context.purpose'])box.append(text('p',attrs['context.purpose']));
     const fields=document.createElement('dl');
     const addField=(key,value)=>{if(value)fields.append(text('dt',key),text('dd',value));};
@@ -1576,20 +1599,6 @@
       for(const child of children)appendListRow(containers,button(child.name,()=>inspect(child),'map-peer'));
       box.append(text('h3','Containers'),containers);
     }
-    const relations=view.edges.filter(edge=>edge.source===node.id||edge.target===node.id);
-    box.append(text('h3','Connections'));
-    if(!relations.length)box.append(text('p','No connections in this view.'));
-    const connections=contentList('Connections');
-    for(const edge of relations){
-      const outgoing=edge.source===node.id,peer=nodes.get(outgoing?edge.target:edge.source);
-      const row=text('li','','map-connection');
-      row.append(text('span',outgoing?'To':'From'));
-      if(peer)row.append(button(peer.name,()=>inspect(peer),'map-peer'));
-      else row.append(text('span','Endpoint outside this view'));
-      const operation=button([relationName(edge),edge.attributes?.['context.technology']].filter(Boolean).join(' · '),()=>inspectSourceEdge(edge),'map-operation');
-      row.append(operation);connections.append(row);
-    }
-    if(relations.length)box.append(connections);
     if(attrs['context.citedSources']?.length){
       box.append(text('h3','Implementation references'));
       for(const source of attrs['context.citedSources'])box.append(text('p',source.path+(source.line?':'+source.line:''),'reference-location'));
@@ -1633,9 +1642,10 @@
       external.modelCommand(verification,node,()=>{});
       const status=text('p','Loading published evidence…','subtle');status.setAttribute('role','status');verification.append(status);
       external.modelSlot(verification,{entity:node.id},count=>{status.textContent=count?'Published models and evidence':'No published evidence for this snapshot.';});box.append(verification);
-    }else external?.modelSlot(box,{entity:node.id});
+    }else if(!c4Map)external?.modelSlot(box,{entity:node.id});
     if(view.extensions?.['c4.context']||view.extensions?.['c4.container']||node.kind==='softwareSystem'||node.attributes?.['context.owner']){
       inspectMapObject(box,node);
+      if(c4Map)external?.modelSlot(box,{entity:node.id});
       if(node.anchor&&!saved&&!node.attributes?.['context.declaration']){
         try{
           const source=await rpc('source.read',{entityID:node.id,snapshotID:view.snapshotID});
@@ -1705,7 +1715,17 @@
     if(!edge)return;
     clearSelection(false);selectedFact=id;c4Map?.select(id);cy?.getElementById(id).select();
     const box=$('inspector'),name=id=>view.nodes.find(n=>n.id===id)?.name||id;
-    box.replaceChildren(text('h2',relationName(edge)),text('p',name(edge.source)+' → '+name(edge.target)));
+    box.replaceChildren(text('h2',relationName(edge)));
+    if(c4Map){
+      const endpoints=document.createElement('dl');endpoints.className='map-endpoints';
+      for(const [label,id] of [['Source',edge.source],['Target',edge.target]]){
+        const endpoint=view.nodes.find(node=>node.id===id);
+        const value=text('dd','');
+        value.append(endpoint?button(endpoint.name,()=>inspect(endpoint),'map-peer'):text('span','Endpoint outside this view'));
+        endpoints.append(text('dt',label),value);
+      }
+      box.append(endpoints);
+    }else box.append(text('p',name(edge.source)+' → '+name(edge.target)));
     external?.modelSlot(box,{fact:id});
     if(!edge.attributes?.['context.operation'])return;
     const declarations=edge.attributes['context.declarations'];

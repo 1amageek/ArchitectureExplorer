@@ -67,6 +67,8 @@ globalThis.C4Map = class {
     };
     // Shapes and captions are in separate SVG layers, but share a hover identity.
     const hoverItems=new Map();
+    const routeGroups=new Map();
+    const nodeNames=new Map(nodes.map(node=>[node.id,node.name]));
     const describe=(group,id,name)=>{
       group.dataset.hoverId=id;
       group.setAttribute('aria-label',name);
@@ -104,7 +106,9 @@ globalThis.C4Map = class {
       const path=svg('path',{d,class:'c4-line','marker-end':'url(#c4-arrow)'},g);
       svg('path',{d,class:'c4-hit'},g);
       const name=edge.attributes?.['context.operation']||edge.kind;
-      describe(g,edge.id,name);
+      const description=(nodeNames.get(edge.source)||edge.source)+' → '+(nodeNames.get(edge.target)||edge.target)+' · '+name;
+      describe(g,edge.id,description);
+      routeGroups.set(edge.id,{group:g,edge});
       hoverItems.get(edge.id).endpoints=[edge.source,edge.target];
       register(edge.id,g,()=>actions.edge(edge));
       g.route=path;
@@ -113,7 +117,7 @@ globalThis.C4Map = class {
       segments.sort((a,b)=>length(b)-length(a));
       const normalized=value=>value.toLowerCase().replace(/\s/g,'');
       const generic=normalized(name)===normalized(edge.kind);
-      label(edge.id,name,'edge-label',()=>actions.edge(edge),{segments,generic});
+      label(edge.id,name,'edge-label',()=>actions.edge(edge),{segments,generic,description});
     }
     // The footprint uses the same ground coordinates as route clearance.
     // Its parent scales the glyph, so express the projected corners in glyph units.
@@ -161,7 +165,7 @@ globalThis.C4Map = class {
       const box=c.el.getBBox();
       c.height=box.height;
       c.baseline=-box.y-box.height/2;
-      title(c.el,c.name);
+      title(c.el,c.description||c.name);
       c.el.dataset.hoverId=c.id;
       Object.assign(hoverItems.get(c.id),{caption:c});
       this.labels.push(c.el);
@@ -189,14 +193,15 @@ globalThis.C4Map = class {
       if(!c?.placement)return;
       const p=c.placement,active=id===hovered||(id===this.selected&&c.type==='edge-label');
       c.el.style.visibility=p.visible||active?'visible':'hidden';
-      c.el.firstChild.data=active?c.name:p.text;
+      const title=c.description||c.name;
+      c.el.firstChild.data=active?title:p.text;
       c.el.classList.toggle('c4-hover',id===hovered);
       activeTitles.get(id)?.remove();
       activeTitles.delete(id);
       if(active){
         const copy=c.el.cloneNode(false);
         copy.removeAttribute('data-hover-id');copy.removeAttribute('data-owner');
-        copy.setAttribute('aria-hidden','true');copy.textContent=c.name;
+        copy.setAttribute('aria-hidden','true');copy.textContent=title;
         foreground.append(copy);activeTitles.set(id,copy);
       }
       if(c.outline){
@@ -224,6 +229,22 @@ globalThis.C4Map = class {
       refreshCaption(id);
     };
     this.selectedCaption=(id,active)=>emphasize(id,active,'c4-selected');
+    this.focusConnections=id=>{
+      const peers=new Set();
+      const active=this.targets.has(id);
+      for(const {edge,group} of routeGroups.values()){
+        const outgoing=edge.source===id,incoming=edge.target===id&&!outgoing;
+        const related=outgoing||incoming;
+        const dimmed=active&&!related&&edge.id!==id;
+        group.classList.toggle('c4-direct',related);
+        group.classList.toggle('c4-incoming',incoming);
+        group.classList.toggle('c4-faded',dimmed);
+        hoverItems.get(edge.id).caption.el.classList.toggle('c4-faded',dimmed);
+        if(related)peers.add(outgoing?edge.target:edge.source);
+      }
+      peers.delete(id);
+      for(const [targetID,target] of this.targets)target.classList.toggle('c4-connected',peers.has(targetID));
+    };
     const updateHover=()=>{
       const id=pointed??focused;
       if(id===hovered)return;
@@ -303,6 +324,7 @@ globalThis.C4Map = class {
     this.targets.get(previous)?.classList.remove('selected');
     this.selected=id;this.targets.get(id)?.classList.add('selected');
     for(const l of this.labels)l.classList.toggle('selected',l.dataset.owner===id);
+    this.focusConnections(id);
     this.selectedCaption(previous,false);this.selectedCaption(id,true);
     this.animate();
   }

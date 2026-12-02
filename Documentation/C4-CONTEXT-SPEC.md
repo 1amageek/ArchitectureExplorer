@@ -166,7 +166,18 @@ stops the animation. Offline HTML uses the same renderer and pinned view.
 
 Selecting an object opens its snapshot-local inspector from the map, its
 caption, or the navigator. It shows its purpose, domain, owner, runtime type,
-technology and visible directed interactions. A peer can be selected in place.
+technology and visible directed interactions. The connection list leads the
+Inspector and groups visible edges by outgoing and incoming direction. Each
+entry identifies the peer and named relationship. Users can select either one.
+
+Selecting a Map entity emphasizes its incident routes and peer footprints and
+dims unrelated relations. Outgoing incident routes use solid strokes and
+incoming routes use dashed strokes, matching the grouped Inspector labels.
+Selecting a relationship isolates its route and emphasizes its endpoints. Its
+Inspector identifies Source and Target with their recorded names, and its
+expanded caption identifies the source, target, and operation. Clearing
+selection restores the overview. These interactions preserve the camera,
+recorded direction, existing hit targets, and keyboard navigation.
 A system can open its container view. The inspector distinguishes the model
 declaration from implementation locations cited by the generator. A contiguous
 block of Invar source comments immediately before an element supplies display-only
