@@ -149,6 +149,12 @@ extension SystemContextTests {
               api = container "HTTP endpoint" "" "Shared runtime" "api"
               handler = container "Request handler" "" "Shared runtime" "function"
               task = container "Cleanup task" "" "Shared runtime" "job"
+              schedule = container "Cleanup schedule" "" "Shared runtime" "scheduler"
+              identity = container "Identity service" "" "Shared runtime" "identity-provider"
+              inference = container "Predictions" "" "Shared runtime" "model-service"
+              stream = container "Events" "" "Shared runtime" "event-stream"
+              secrets = container "Credentials" "" "Shared runtime" "secret-store"
+              index = container "Search" "" "Shared runtime" "search-index"
             }
           }
           group "Publishing" {
@@ -192,12 +198,18 @@ extension SystemContextTests {
       #expect(Set(c1.nodes.map(\.name)) == [system, person])
       var containerNames: Set<String> = [system, person, child]
       if system == "Editor" {
-        let expectedRoles = ["HTTP endpoint": "api", "Request handler": "function", "Cleanup task": "job"]
-        containerNames.formUnion(expectedRoles.keys)
-        for (name, role) in expectedRoles {
-          let container = try #require(c2.nodes.first { $0.name == name })
-          #expect(container.kind == "application")
-          #expect(container.attributes["context.catalogType"]?.string == role)
+        let applicationRoles = [
+          "HTTP endpoint": "api", "Request handler": "function", "Cleanup task": "job",
+          "Cleanup schedule": "scheduler", "Identity service": "identity-provider", "Predictions": "model-service",
+        ]
+        let storeRoles = ["Events": "event-stream", "Credentials": "secret-store", "Search": "search-index"]
+        for (kind, roles) in [("application", applicationRoles), ("dataStore", storeRoles)] {
+          containerNames.formUnion(roles.keys)
+          for (name, role) in roles {
+            let container = try #require(c2.nodes.first { $0.name == name })
+            #expect(container.kind == kind)
+            #expect(container.attributes["context.catalogType"]?.string == role)
+          }
         }
         #expect(c2.nodes.first { $0.name == child }?.attributes["context.catalogType"]?.string == "")
       }

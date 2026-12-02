@@ -11,10 +11,16 @@ enum MapRuntimeType: String, CaseIterable {
   case api
   case function
   case job
+  case scheduler
+  case identityProvider = "identity-provider"
+  case modelService = "model-service"
+  case eventStream = "event-stream"
+  case secretStore = "secret-store"
+  case searchIndex = "search-index"
 
   var isStore: Bool {
     switch self {
-    case .database, .cache, .queue, .objectStorage: true
+    case .database, .cache, .queue, .objectStorage, .eventStream, .secretStore, .searchIndex: true
     default: false
     }
   }

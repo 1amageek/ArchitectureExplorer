@@ -218,33 +218,38 @@ The Map selects an icon from the pinned entity kind and its recorded
 `context.catalogType`. The indexer derives this value from an explicit container
 tag in Structurizr or a Backstage component or resource `spec.type`. Use a single
 recognized role tag in the final container declaration argument. The Navigator
-and Inspector show the readable role next to the entity name. A component
-defines geometry in local coordinates, centered at its floor port. The map
-owns projection, scale, title placement, interaction and evidence. Repeated
-instances share one rendered symbol per component per map and theme. Rounded
-molded parts form the toy silhouettes. Pigment stays consistent across themes,
-with lighter shaded faces on the dark canvas.
+and Inspector show the readable role next to the entity name. Each role uses a
+front-facing pictogram above the projected floor port. The pictogram identifies
+the role by shape at the overview scale. Theme colors support contrast. The
+Map owns placement, scale, interaction, and evidence. Repeated elements share
+one rendered symbol per role and theme.
 
 | Component | Input | Silhouette |
 |---|---|---|
-| Person | Person | Round head, tunic and shoes |
-| Software system | Software system | Studded blocks on a common base |
-| Application | Application without a recognized subtype | Single enclosure |
-| Web application | Component / website | Browser window on a stand |
-| Mobile application | Component / mobile-app | Portrait handset |
-| Service | Component / service | Rack with two server units |
-| API | Component / api | Connector with two exposed sockets |
-| Function | Component / function | Low chip with an upright function symbol |
-| Job | Component / job | Task tray with a raised checklist |
-| Worker | Component / worker | Horizontal motor with a spindle |
-| Gateway | Component / api-gateway | Two posts supporting a span |
-| Database | Resource / database | Three stacking rings and a central peg |
-| Cache | Resource / cache | Low chip with external pins |
-| Message queue | Resource / queue | Ordered upright slots in a channel |
-| Object storage | Resource / object-storage | Open bucket with a curved handle |
-| Data artifact | Explicit data artifact in a diagram | Offset sheets |
-| Data store | Data store without a recognized subtype | Single storage cylinder |
-| Unknown | Unrecognized entity kind | Neutral tile |
+| Person | Person | Head and shoulders |
+| Software system | Software system | Three linked squares |
+| Application | Application without a recognized subtype | Window with four app tiles |
+| Web application | Component / website | Browser window with a globe |
+| Mobile application | Component / mobile-app | Phone with a home indicator |
+| Service | Component / service | Stacked server chassis |
+| API | Component / api | Plug and connector pins |
+| Function | Component / function | Function symbol with braces |
+| Job | Component / job | Checklist on a clipboard |
+| Worker | Component / worker | Gear with a central opening |
+| Gateway | Component / api-gateway | Arrow through a gateway |
+| Scheduler | Component / scheduler | Clock face and hands |
+| Identity provider | Component / identity-provider | Identity card with a portrait |
+| Inference service | Component / model-service | Connected neural network nodes |
+| Database | Resource / database | Stacked database cylinder |
+| Cache | Resource / cache | Chip with a lightning bolt |
+| Message queue | Resource / queue | Three FIFO slots on a track |
+| Object storage | Resource / object-storage | Bucket with a handle |
+| Event stream | Resource / event-stream | Two streams with event markers |
+| Secret store | Resource / secret-store | Padlock with a keyhole |
+| Search index | Resource / search-index | Index card with a magnifying glass |
+| Data artifact | Explicit data artifact in a diagram | Page with a folded corner |
+| Data store | Data store without a recognized subtype | Archive box with a drawer |
+| Unknown | Unrecognized entity kind | Question mark in a circle |
 
 The component and resource rows require existing, resolved system ownership.
 Components retain the application kind and resources retain the data store kind.
