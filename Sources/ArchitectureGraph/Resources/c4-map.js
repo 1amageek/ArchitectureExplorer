@@ -131,6 +131,9 @@ globalThis.C4Map = class {
       const n=item.node, p=project(...plan.positions.get(n.id));
       const g=svg('g',{class:'c4-object',transform:'translate('+p.join(' ')+') scale('+scale+')'},objects);
       describe(g,n.id,n.name);
+      const [roleName]=C4Objects.presentation(n);
+      g.setAttribute('aria-description',roleName);
+      g.querySelector('title').textContent=n.name+' · '+roleName;
       svg('polygon',{points:footprintPoints,class:'c4-footprint'},g);
       svg('ellipse',{cx:0,cy:0,rx:22,ry:12,class:'c4-foot','pointer-events':'none'},g);
       const role=roles.get(n.id);

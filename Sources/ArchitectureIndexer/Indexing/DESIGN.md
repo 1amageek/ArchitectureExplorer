@@ -17,7 +17,7 @@ Module composition -> Indexing -> immutable result or typed error
 ```
 
 ## Contracts and Invariants
-Inputs and outputs retain workspace, snapshot and provenance. Failures remain distinguishable from absence.
+Inputs and outputs retain workspace, snapshot and provenance. Failures remain distinguishable from absence. The Structurizr and Backstage adapters share the Map role vocabulary. They publish the normalized role in `context.catalogType` and preserve the coarse C4 entity kind.
 
 The provider cache revision includes the normalized declaration-role, property-metadata and callable-metadata version. A change to that version forces syntax reconciliation before newly published views can claim the new metadata; entity identity keys remain stable.
 

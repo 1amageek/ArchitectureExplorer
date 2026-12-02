@@ -224,8 +224,9 @@ struct StructurizrContext {
     }
     for (alias, el) in elements {
       let tags = Set(el.tags.lowercased().split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
-      let subtype = ["database", "cache", "queue", "object-storage", "website", "mobile-app", "worker", "api-gateway", "service"].first(where: tags.contains) ?? ""
-      let store = ["database", "cache", "queue", "object-storage"].contains(subtype)
+      let runtime = MapRuntimeType.allCases.first { tags.contains($0.rawValue) }
+      let subtype = runtime?.rawValue ?? ""
+      let store = runtime?.isStore == true
       var attrs: [String: JSONValue] = ["context.ref": .string(alias), "context.purpose": .string(el.description),
         "context.technology": .string(el.technology), "context.catalogType": .string(subtype)]
       attrs["context.declaration"] = el.declaration

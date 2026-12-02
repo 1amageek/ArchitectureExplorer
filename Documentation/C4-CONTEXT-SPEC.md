@@ -214,8 +214,11 @@ components opens the pinned source graph.
 
 ### Map objects
 
-The map selects a component from the pinned entity kind and its recorded
-`context.catalogType` (the normalized Backstage `spec.type`). A component
+The Map selects an icon from the pinned entity kind and its recorded
+`context.catalogType`. The indexer derives this value from an explicit container
+tag in Structurizr or a Backstage component or resource `spec.type`. Use a single
+recognized role tag in the final container declaration argument. The Navigator
+and Inspector show the readable role next to the entity name. A component
 defines geometry in local coordinates, centered at its floor port. The map
 owns projection, scale, title placement, interaction and evidence. Repeated
 instances share one rendered symbol per component per map and theme. Rounded
@@ -230,6 +233,9 @@ with lighter shaded faces on the dark canvas.
 | Web application | Component / website | Browser window on a stand |
 | Mobile application | Component / mobile-app | Portrait handset |
 | Service | Component / service | Rack with two server units |
+| API | Component / api | Connector with two exposed sockets |
+| Function | Component / function | Low chip with an upright function symbol |
+| Job | Component / job | Task tray with a raised checklist |
 | Worker | Component / worker | Horizontal motor with a spindle |
 | Gateway | Component / api-gateway | Two posts supporting a span |
 | Database | Resource / database | Three stacking rings and a central peg |
@@ -243,8 +249,9 @@ with lighter shaded faces on the dark canvas.
 The component and resource rows require existing, resolved system ownership.
 Components retain the application kind and resources retain the data store kind.
 Data artifacts are diagram objects. Catalog files, API contracts and payloads do
-not automatically become C4 containers. A title or a product name never selects
-a subtype. Previously saved views retain the detail recorded in their snapshot.
+not automatically become C4 containers. The role comes from the declared tag
+or type. Untyped containers retain the general Application or Data store
+icon. Previously saved views retain the detail recorded in their snapshot.
 
 ## Workspace sequences
 

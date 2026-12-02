@@ -211,6 +211,7 @@
     return Object.hasOwn(symbolKinds,kind)?kind:Object.hasOwn(symbolKinds,node.kind)?node.kind:'unknown';
   }
   function symbolKind(node){
+    if(!node.canvas&&node.attributes?.['context.ref']&&globalThis.C4Objects)return C4Objects.presentation(node);
     const key=symbolRole(node),kind=symbolKinds[key]||diagramKinds[key];
     return node.canvas?[node.canvas.role||'Node',kind[1]]:kind||[node.kind,'?'];
   }
@@ -1574,7 +1575,8 @@
     addField('Domain',areas.map(area=>area.name).join(' › '));
     addField('System',owner?.name);
     addField('Container group',attrs['context.containerGroup']?.name);
-    addField('Runtime type',attrs['context.catalogType']);
+    if(attrs['context.catalogType'])addField('Runtime type',globalThis.C4Objects?.presentation(node)[0]||attrs['context.catalogType']);
+    else if(c4Map&&['application','dataStore'].includes(node.kind))addField('Runtime type','Unspecified');
     addField('Technology',attrs['context.technology']);
     if(Number.isInteger(attrs['context.containerCount']))addField('Declared containers',String(attrs['context.containerCount']));
     box.append(fields);

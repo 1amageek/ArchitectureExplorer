@@ -144,13 +144,12 @@ struct CatalogContext {
     var runtimeIDs = Set<String>()
     var containerCounts: [String: Int] = [:]
     for entry in unique.values {
-      let type = entry.record.spec?.type?.lowercased() ?? ""
-      let store = entry.ref.hasPrefix("resource:") && ["database", "cache", "queue", "object-storage"].contains(type)
-      let application = entry.ref.hasPrefix("component:") && ["service", "website", "mobile-app", "worker", "api-gateway"].contains(type)
-      guard store || application, let owner = system(entry) else { continue }
+      guard let type = entry.record.spec?.type?.lowercased(), let runtime = MapRuntimeType(rawValue: type),
+        entry.ref.hasPrefix(runtime.isStore ? "resource:" : "component:"),
+        let owner = system(entry) else { continue }
       runtimeIDs.insert(entry.ref)
       containerCounts[owner.ref, default: 0] += 1
-      nodes.append(Entity(id: identity(entry.ref), kind: store ? "dataStore" : "application",
+      nodes.append(Entity(id: identity(entry.ref), kind: runtime.isStore ? "dataStore" : "application",
         language: "none", name: entry.record.metadata.title ?? entry.record.metadata.name,
         identityKey: entry.ref, entityRevision: entry.anchor.digest, anchor: entry.anchor,
         attributes: ["context.ref": .string(entry.ref), "context.owner": .string(identity(owner.ref)),

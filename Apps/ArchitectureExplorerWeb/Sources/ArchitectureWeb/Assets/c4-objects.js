@@ -40,6 +40,31 @@ globalThis.C4Objects = (() => {
         sphere(1.8,9,y,10,'yellow');
       }
     },
+    api({box, cylinder}) {
+      box(29,4,20,0,2,0,'cream');
+      box(27,13,16,0,10,0,'teal');
+      for (const x of [-6.5,6.5]) {
+        cylinder(4.4,4.4,2.5,x,10,8,'yellow',Math.PI/2);
+        cylinder(2.4,2.4,1.5,x,10,9.5,'navy',Math.PI/2);
+      }
+    },
+    function({box, sphere}) {
+      box(25,5,21,0,2.5,0,'navy');
+      for (const x of [-10,10]) for (const z of [-5,5]) box(9,2,3,x,3,z,'cream');
+      box(20,7,17,0,7,0,'violet');
+      box(4,17,5,0,17,0,'yellow');
+      box(9,3,5,-2,17,0,'yellow');
+      sphere(2,3,24,0,'coral');
+    },
+    job({box}) {
+      box(28,5,22,0,2.5,0,'coral');
+      box(21,19,6,0,13,0,'cream');
+      box(9,4,7,0,23,0,'yellow');
+      for (const y of [9,15]) {
+        box(2.5,2.5,1,-6,y,3.4,'teal');
+        box(9,1.3,1,1,y,3.4,'navy');
+      }
+    },
     worker({box, cylinder}) {
       box(25,4,18,0,2,0,'blue');
       cylinder(9,9,17,0,12,0,'yellow',Math.PI/2);
@@ -87,7 +112,8 @@ globalThis.C4Objects = (() => {
 
   const applications = new Map([
     ['service', 'service'], ['website', 'webApp'], ['mobile-app', 'mobileApp'],
-    ['worker', 'worker'], ['api-gateway', 'gateway']
+    ['worker', 'worker'], ['api-gateway', 'gateway'],
+    ['api', 'api'], ['function', 'function'], ['job', 'job']
   ]);
   const stores = new Map([
     ['database', 'database'], ['cache', 'cache'], ['queue', 'messageQueue'],
@@ -104,6 +130,28 @@ globalThis.C4Objects = (() => {
       default: return 'unknown';
     }
   }
+
+  const presentations = {
+    person: ['Person', 'P'],
+    softwareSystem: ['Software system', 'Sy'],
+    application: ['Application', 'A'],
+    webApp: ['Web app', 'W'],
+    mobileApp: ['Mobile app', 'M'],
+    service: ['Service', 'S'],
+    worker: ['Worker', 'Wk'],
+    api: ['API', 'AP'],
+    function: ['Function', 'Fn'],
+    job: ['Job', 'J'],
+    gateway: ['Gateway', 'G'],
+    database: ['Database', 'DB'],
+    cache: ['Cache', 'C'],
+    messageQueue: ['Message queue', 'Q'],
+    objectStorage: ['Object storage', 'OS'],
+    dataArtifact: ['Data artifact', 'Da'],
+    dataStore: ['Data store', 'DS'],
+    unknown: ['Unknown', '?']
+  };
+  const presentation = node => presentations[resolve(node)];
 
   const ns = 'http://www.w3.org/2000/svg';
   function svg(parent, tag, attributes) {
@@ -242,5 +290,5 @@ globalThis.C4Objects = (() => {
     }
     parent.replaceChildren(symbols);
   }
-  return Object.freeze({resolve, renderSymbols});
+  return Object.freeze({resolve, presentation, renderSymbols});
 })();

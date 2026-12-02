@@ -84,7 +84,18 @@ struct SystemContextTests {
     defer { do { try FileManager.default.removeItem(at: directory) } catch { Issue.record(error) } }
     let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
       .appendingPathComponent("Fixtures/C4/catalog-info.yaml")
-    try FileManager.default.copyItem(at: fixture, to: directory.appendingPathComponent("catalog-info.yaml"))
+    var catalog = try String(contentsOf: fixture, encoding: .utf8)
+    for type in ["api", "function", "job"] {
+      catalog += """
+
+        ---
+        apiVersion: backstage.io/v1alpha1
+        kind: Component
+        metadata: { name: booking-\(type) }
+        spec: { system: booking, type: \(type) }
+        """
+    }
+    try catalog.write(to: directory.appendingPathComponent("catalog-info.yaml"), atomically: true, encoding: .utf8)
     let paths = try WorkspacePaths(directory.path)
     let store = try SQLiteGraphStore(path: directory.appendingPathComponent("index.db").path, workspaceID: paths.workspaceID)
     let snapshot = try await WorkspaceIndexer(paths: paths, store: store).reconcile()
@@ -99,13 +110,19 @@ struct SystemContextTests {
     let catalogTypes = Dictionary(uniqueKeysWithValues: detail.nodes.compactMap { node in
       node.attributes["context.catalogType"]?.string.map { (node.name, $0) }
     })
-    #expect(catalogTypes == ["Booking database": "database", "Browser UI": "website", "Booking application": "service"])
+    #expect(catalogTypes == [
+      "Booking database": "database", "Browser UI": "website", "Booking application": "service",
+      "booking-api": "api", "booking-function": "function", "booking-job": "job",
+    ])
     let firstPage = try engine.view(GraphQuery(method: "graph.overview", focus: system.id, limit: 2, level: "container"), snapshot: snapshot)
     let cursor = try #require(firstPage.nextCursor)
     let nextPage = try engine.view(GraphQuery(method: "graph.overview", focus: system.id, limit: 2, cursor: cursor, level: "container"), snapshot: snapshot)
     #expect(Set(firstPage.nodes.map(\.id)).intersection(nextPage.nodes.map(\.id)) == [system.id])
     let names = Dictionary(uniqueKeysWithValues: detail.nodes.map { ($0.id, $0.name) })
-    #expect(Set(names.values) == ["Partner", "Browser UI", "Booking application", "Booking database", "Booking"])
+    #expect(Set(names.values) == [
+      "Partner", "Browser UI", "Booking application", "Booking database", "Booking",
+      "booking-api", "booking-function", "booking-job",
+    ])
     #expect(Set(detail.edges.map { "\(names[$0.source] ?? "") → \(names[$0.target] ?? "")" })
       == ["Partner → Booking application", "Browser UI → Booking application", "Booking application → Booking database"])
     #expect(detail.edges.allSatisfy { !$0.evidenceIDs.isEmpty && Set($0.evidenceIDs).isSubset(of: Set(detail.evidence.map(\.id))) })
@@ -129,6 +146,9 @@ extension SystemContextTests {
             author = person "Author"
             editor = softwareSystem "Editor" {
               desktop = container "Desktop"
+              api = container "HTTP endpoint" "" "Shared runtime" "api"
+              handler = container "Request handler" "" "Shared runtime" "function"
+              task = container "Cleanup task" "" "Shared runtime" "job"
             }
           }
           group "Publishing" {
@@ -170,7 +190,18 @@ extension SystemContextTests {
       let c1 = try engine.view(.init(method: "graph.overview", snapshotID: snapshot.id, focus: subject.id, level: "context"), snapshot: snapshot)
       let c2 = try engine.view(.init(method: "graph.overview", snapshotID: snapshot.id, focus: subject.id, level: "container"), snapshot: snapshot)
       #expect(Set(c1.nodes.map(\.name)) == [system, person])
-      #expect(Set(c2.nodes.map(\.name)) == [system, person, child])
+      var containerNames: Set<String> = [system, person, child]
+      if system == "Editor" {
+        let expectedRoles = ["HTTP endpoint": "api", "Request handler": "function", "Cleanup task": "job"]
+        containerNames.formUnion(expectedRoles.keys)
+        for (name, role) in expectedRoles {
+          let container = try #require(c2.nodes.first { $0.name == name })
+          #expect(container.kind == "application")
+          #expect(container.attributes["context.catalogType"]?.string == role)
+        }
+        #expect(c2.nodes.first { $0.name == child }?.attributes["context.catalogType"]?.string == "")
+      }
+      #expect(Set(c2.nodes.map(\.name)) == containerNames)
       #expect(c1.edges.count == 1 && c2.edges.count == 1)
       #expect(c1.evidence.contains { $0.anchor?.path == "ARCHITECTURE.dsl" })
       #expect(c2.evidence.contains { $0.anchor?.path == "ARCHITECTURE.dsl" })
